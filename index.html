@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Sistema de prescrição de atividade física com cálculo de IMC, frequência cardíaca e metas nutricionais">
+  <title>Prescrição de Atividade Física</title>
+
+  <link
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    rel="stylesheet"
+  />
+
+  <style>
+    :root {
+      --primary-color: #00796b;
+      --primary-dark: #004d40;
+      --primary-light: #b2dfdb;
+      --secondary-color: #ff9800;
+      --text-dark: #222;
+      --text-light: #666;
+      --bg-light: #e0f7fa;
+      --bg-lighter: #f5f5f5;
+      --success: #4caf50;
+      --warning: #ff9800;
+      --danger: #f44336;
+      --border-radius: 12px;
+      --box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      --transition: all 0.3s ease;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, var(--bg-light), #80deea);
+      margin: 0;
+      padding: 0;
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.6;
+    }
+
+    header {
+      background-color: var(--primary-color);
+      color: white;
+      width: 100%;
+      padding: 20px 0;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+      text-align: center;
+      font-weight: 700;
+      font-size: 1.8rem;
+      letter-spacing: 1.2px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary-light), var(--secondary-color));
+    }
+
+    main {
+      background-color: white;
+      border-radius: var(--border-radius);
+      max-width: 900px;
+      margin: 25px;
+      padding: 30px 40px;
+      box-shadow: var(--box-shadow);
+      width: 100%;
+      position: relative;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-top: 15px;
+      margin-bottom: 8px;
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--primary-dark);
+    }
+
+    .input-with-icon {
+      position: relative;
+    }
+
+    .input-with-icon i {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--primary-color);
+    }
+
+    .input-with-icon input,
+    .input-with-icon select {
+      padding-left: 45px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 14px 15px;
+      font-size: 1rem;
+      border: 2px solid #b2dfdb;
+      border-radius: 10px;
+      transition: var(--transition);
+      background-color: #f9f9f9;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--primary-color);
+      outline: none;
+      background-color: white;
+      box-shadow: 0 0 0 3px rgba(0, 121, 107, 0.1);
+    }
+
+    input.invalid {
+      border-color: var(--danger);
+      background-color: #ffe6e6;
+    }
+
+    .validation-message {
+      color: var(--danger);
+      font-size: 0.85rem;
+      margin-top: 5px;
+      display: none;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+    }
+
+    button {
+      background-color: var(--primary-color);
+      color: white;
+      padding: 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 25px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: var(--transition);
+    }
+
+    button:hover {
+      background-color: var(--primary-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    #results {
+      margin-top: 35px;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--primary-color);
+      margin-bottom: 15px;
+      border-bottom: 2px solid var(--primary-color);
+      padding-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title i {
+      font-size: 1.1rem;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+      margin-bottom: 30px;
+    }
+
+    .result-card {
+      background-color: var(--bg-lighter);
+      padding: 18px 20px;
+      border-radius: 12px;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--primary-dark);
+      transition: var(--transition);
+      border-left: 5px solid var(--primary-color);
+    }
+
+    .result-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .result-card i {
+      font-size: 1.7rem;
+      color: var(--primary-color);
+      flex-shrink: 0;
+      width: 40px;
+      text-align: center;
+    }
+
+    /* Diferentes cores por categoria */
+    .health {
+      border-left-color: #00796b;
+      background-color: #e0f2f1;
+    }
+
+    .exercise {
+      border-left-color: #ff9800;
+      background-color: #fff3e0;
+    }
+
+    .goal {
+      border-left-color: #4db6ac;
+      background-color: #e0f7fa;
+    }
+
+    #user-name {
+      font-size: 1.4rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 30px;
+      color: var(--primary-color);
+      padding: 15px;
+      background-color: var(--bg-lighter);
+      border-radius: var(--border-radius);
+      border-left: 5px solid var(--secondary-color);
+      position: relative;
+    }
+
+    .print-icon {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      background-color: var(--primary-color);
+      color: white;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    .print-icon:hover {
+      background-color: var(--primary-dark);
+      transform: scale(1.1);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .print-icon i {
+      font-size: 1.2rem;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      margin: 20px 0;
+    }
+
+    .loading i {
+      font-size: 2rem;
+      color: var(--primary-color);
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .info-box {
+      background-color: #e8f5e9;
+      border-left: 5px solid var(--success);
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+
+    .info-box.warning {
+      background-color: #fff3e0;
+      border-left-color: var(--warning);
+    }
+
+    footer {
+      margin: 20px 0 30px 0;
+      font-size: 0.9rem;
+      color: var(--primary-dark);
+      font-weight: 600;
+      text-align: center;
+      padding: 0 20px;
+    }
+
+    footer h5 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    /* Responsividade */
+    @media (max-width: 768px) {
+      main {
+        padding: 20px;
+        margin: 15px;
+      }
+      
+      .results-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      
+      header {
+        font-size: 1.5rem;
+        padding: 15px 0;
+      }
+      
+      .print-icon {
+        top: 10px;
+        right: 15px;
+        width: 35px;
+        height: 35px;
+      }
+      
+      .print-icon i {
+        font-size: 1rem;
+      }
+    }
+
+    /* ========== ESTILOS PARA IMPRESSÃO ========== */
+    @media print {
+      body {
+        background: white !important;
+        font-size: 11pt !important;
+        line-height: 1.3 !important;
+        color: black !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      header {
+        color: black !important;
+        background-color: white !important;
+        box-shadow: none !important;
+        border-bottom: 2px solid black !important;
+        padding: 10px 0 !important;
+        margin-bottom: 20px !important;
+      }
+
+      header::after {
+        display: none !important;
+      }
+
+      main {
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 10px !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+
+      #activity-form,
+      button,
+      .loading,
+      footer,
+      .input-with-icon i,
+      .result-card i,
+      .section-title i,
+      .info-box,
+      .print-icon {
+        display: none !important;
+      }
+
+      #results {
+        display: block !important;
+        margin-top: 0 !important;
+      }
+
+      #user-name {
+        background-color: white !important;
+        color: black !important;
+        border: 1px solid #ddd !important;
+        margin-bottom: 20px !important;
+        padding: 10px !important;
+        font-size: 12pt !important;
+        border-left: 3px solid #00796b !important;
+      }
+
+      .section-title {
+        color: black !important;
+        border-bottom: 1px solid black !important;
+        margin-top: 25px !important;
+        margin-bottom: 10px !important;
+        font-size: 12pt !important;
+      }
+
+      .results-grid {
+        display: block !important;
+        margin-bottom: 15px !important;
+      }
+
+      .result-card {
+        box-shadow: none !important;
+        border: 1px solid #ddd !important;
+        margin-bottom: 8px !important;
+        padding: 8px 10px !important;
+        background-color: white !important;
+        color: black !important;
+        font-size: 10pt !important;
+        border-left: 3px solid #666 !important;
+      }
+
+      .result-card:hover {
+        transform: none !important;
+      }
+
+      @page {
+        margin: 1.5cm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <i class="fas fa-dumbbell"></i> PRESCRIÇÃO DE ATIVIDADE FÍSICA
+  </header>
+
+  <main>
+    <form id="activity-form">
+      <div class="info-box">
+        <i class="fas fa-info-circle"></i> Preencha todos os campos obrigatórios para obter uma prescrição personalizada.
+      </div>
+      
+      <div class="form-group">
+        <label for="name"><i class="fas fa-user"></i> Nome Completo:</label>
+        <div class="input-with-icon">
+          <i class="fas fa-user"></i>
+          <input type="text" id="name" required placeholder="Digite seu nome completo" />
+        </div>
+        <div class="validation-message" id="name-error"></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="gender"><i class="fas fa-venus-mars"></i> Sexo:</label>
+          <div class="input-with-icon">
+            <i class="fas fa-venus-mars"></i>
+            <select id="gender" required>
+              <option value="" disabled selected>Selecione</option>
+              <option value="male">Masculino</option>
+              <option value="female">Feminino</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="age"><i class="fas fa-birthday-cake"></i> Idade (anos):</label>
+          <div class="input-with-icon">
+            <i class="fas fa-birthday-cake"></i>
+            <input type="number" id="age" required min="1" max="120" placeholder="Ex: 30" />
+          </div>
+          <div class="validation-message" id="age-error"></div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="weight"><i class="fas fa-weight"></i> Peso (kg):</label>
+          <div class="input-with-icon">
+            <i class="fas fa-weight"></i>
+            <input type="number" id="weight" required min="1" max="300" step="0.1" placeholder="Ex: 70.5" />
+          </div>
+          <div class="validation-message" id="weight-error"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="height"><i class="fas fa-ruler-vertical"></i> Altura (cm):</label>
+          <div class="input-with-icon">
+            <i class="fas fa-ruler-vertical"></i>
+            <input type="number" id="height" required min="50" max="250" placeholder="Ex: 175" />
+          </div>
+          <div class="validation-message" id="height-error"></div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="restingHeartRate"><i class="fas fa-heartbeat"></i> FC Repouso (bpm):</label>
+          <div class="input-with-icon">
+            <i class="fas fa-heartbeat"></i>
+            <input type="number" id="restingHeartRate" required min="30" max="200" placeholder="Ex: 72" />
+          </div>
+          <div class="validation-message" id="heart-rate-error"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="trainingTime"><i class="fas fa-clock"></i> Tempo de Treino (min):</label>
+          <div class="input-with-icon">
+            <i class="fas fa-clock"></i>
+            <input type="number" id="trainingTime" required min="1" max="300" placeholder="Ex: 60" />
+          </div>
+          <div class="validation-message" id="time-error"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="skinFoldSum"><i class="fas fa-tape"></i> Dobras Cutâneas (mm):</label>
+        <div class="input-with-icon">
+          <i class="fas fa-tape"></i>
+          <input type="number" id="skinFoldSum" min="0" step="0.1" placeholder="Opcional - Ex: 45.5" />
+        </div>
+        <div class="info-box warning">
+          <i class="fas fa-exclamation-triangle"></i> A medição de dobras cutâneas deve ser realizada por profissional qualificado.
+        </div>
+      </div>
+
+      <div class="loading" id="loading">
+        <i class="fas fa-spinner"></i>
+        <p>Calculando suas métricas...</p>
+      </div>
+
+      <button type="button" id="calculate">
+        <i class="fas fa-calculator"></i> Calcular Prescrição
+      </button>
+    </form>
+
+    <div id="results" style="display:none;">
+      <div id="user-name">
+        <!-- O ícone será adicionado aqui via JavaScript -->
+      </div>
+
+      <div class="section-title">
+        <i class="fas fa-heartbeat"></i> Saúde e Composição Corporal
+      </div>
+      <div class="results-grid">
+        <div class="result-card health"><i class="fas fa-weight"></i><span id="imc-result"></span></div>
+        <div class="result-card health"><i class="fas fa-thermometer-half"></i><span id="obesity-degree"></span></div>
+        <div class="result-card health"><i class="fas fa-percent"></i><span id="body-fat"></span></div>
+        <div class="result-card health"><i class="fas fa-balance-scale"></i><span id="expected-weight"></span></div>
+        <div class="result-card health"><i class="fas fa-exclamation-triangle"></i><span id="surplus"></span></div>
+      </div>
+
+      <div class="section-title">
+        <i class="fas fa-running"></i> Frequência Cardíaca e Exercício
+      </div>
+      <div class="results-grid">
+        <div class="result-card exercise"><i class="fas fa-heart"></i><span id="max-heart-rate"></span></div>
+        <div class="result-card exercise"><i class="fas fa-running"></i><span id="target-heart-rate-50"></span></div>
+        <div class="result-card exercise"><i class="fas fa-dumbbell"></i><span id="target-heart-rate-70"></span></div>
+        <div class="result-card exercise"><i class="fas fa-fire"></i><span id="caloric-expenditure"></span></div>
+        <div class="result-card exercise"><i class="fas fa-tint"></i><span id="hydration"></span></div>
+      </div>
+
+      <div class="section-title">
+        <i class="fas fa-bullseye"></i> Metas e Recomendação Calórica
+      </div>
+      <div class="results-grid">
+        <div class="result-card goal"><i class="fas fa-utensils"></i><span id="daily-calories"></span></div>
+        <div class="result-card goal"><i class="fas fa-plus-circle"></i><span id="surplus-calories"></span></div>
+        <div class="result-card goal"><i class="fas fa-hourglass-half"></i><span id="time-to-goal"></span></div>
+      </div>
+      
+      <div class="info-box">
+        <i class="fas fa-stethoscope"></i> <strong>Importante:</strong> Esta prescrição tem caráter informativo. Consulte um profissional de educação física e nutricionista para um planejamento personalizado.
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <h5>Desenvolvido por Professor Samuel Lopes Rodrigues</h5>
+    <p>Sistema de prescrição de atividade física</p>
+  </footer>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const calculateBtn = document.getElementById("calculate");
+      const form = document.getElementById("activity-form");
+      
+      calculateBtn.addEventListener("click", calculateActivityMetrics);
+      
+      // Validação em tempo real
+      const inputs = form.querySelectorAll('input[required], select[required]');
+      inputs.forEach(input => {
+        input.addEventListener('blur', validateField);
+        input.addEventListener('input', clearError);
+      });
+
+      // Atalho de teclado Ctrl+P
+      document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+          e.preventDefault();
+          if (document.getElementById("results").style.display === "block") {
+            window.print();
+          }
+        }
+      });
+    });
+
+    function validateField(e) {
+      const field = e.target;
+      const value = field.value.trim();
+      const errorElement = document.getElementById(`${field.id}-error`);
+      
+      if (!value) {
+        showError(field, errorElement, "Este campo é obrigatório.");
+        return false;
+      }
+      
+      if (field.type === 'number') {
+        const numValue = parseFloat(value);
+        const min = parseFloat(field.min) || -Infinity;
+        const max = parseFloat(field.max) || Infinity;
+        
+        if (isNaN(numValue)) {
+          showError(field, errorElement, "Por favor, insira um número válido.");
+          return false;
+        }
+        
+        if (numValue < min || numValue > max) {
+          showError(field, errorElement, `O valor deve estar entre ${min} e ${max}.`);
+          return false;
+        }
+      }
+      
+      clearError(field, errorElement);
+      return true;
+    }
+
+    function showError(field, errorElement, message) {
+      field.classList.add('invalid');
+      errorElement.textContent = message;
+      errorElement.style.display = 'block';
+    }
+
+    function clearError(field, errorElement) {
+      field.classList.remove('invalid');
+      if (errorElement) {
+        errorElement.style.display = 'none';
+      }
+    }
+
+    function validateForm() {
+      let isValid = true;
+      const requiredFields = document.querySelectorAll('#activity-form input[required], #activity-form select[required]');
+      
+      requiredFields.forEach(field => {
+        const errorElement = document.getElementById(`${field.id}-error`);
+        if (!field.value.trim()) {
+          showError(field, errorElement, "Este campo é obrigatório.");
+          isValid = false;
+        }
+      });
+      
+      return isValid;
+    }
+
+    async function calculateActivityMetrics() {
+      // Validar formulário
+      if (!validateForm()) {
+        alert("Por favor, corrija os erros no formulário antes de calcular.");
+        return;
+      }
+      
+      // Mostrar loading
+      const loading = document.getElementById("loading");
+      const results = document.getElementById("results");
+      loading.style.display = "block";
+      
+      // Simular processamento
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
+      // Pegar valores
+      const name = document.getElementById("name").value.trim();
+      const weight = parseFloat(document.getElementById("weight").value);
+      const height = parseFloat(document.getElementById("height").value) / 100;
+      const age = parseInt(document.getElementById("age").value);
+      const gender = document.getElementById("gender").value;
+      const restingHeartRate = parseInt(document.getElementById("restingHeartRate").value);
+      const trainingTime = parseInt(document.getElementById("trainingTime").value);
+      const skinFoldSumInput = document.getElementById("skinFoldSum").value;
+      const skinFoldSum = skinFoldSumInput ? parseFloat(skinFoldSumInput) : null;
+
+      // Mostrar resultados
+      results.style.display = "block";
+      loading.style.display = "none";
+
+      // Scroll suave para os resultados
+      results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      // Data atual formatada
+      const currentDate = new Date();
+      const formattedDate = currentDate.toLocaleDateString("pt-BR", {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      
+      // Criar o conteúdo do nome do usuário com ícone de impressão
+      const userNameDiv = document.getElementById("user-name");
+      userNameDiv.innerHTML = `
+        <div class="print-icon" title="Clique para imprimir (ou use Ctrl+P)">
+          <i class="fas fa-print"></i>
+        </div>
+        <strong>Paciente:</strong> ${name}<br>
+        <strong>Data da Prescrição:</strong> ${formattedDate}<br>
+        <strong>Profissional:</strong> Prof. Samuel Lopes Rodrigues
+      `;
+      
+      // Adicionar evento de clique ao ícone de impressão
+      const printIcon = userNameDiv.querySelector('.print-icon');
+      printIcon.addEventListener('click', () => {
+        window.print();
+      });
+
+      // IMC e classificação
+      const imc = (weight / (height * height)).toFixed(2);
+      let degree = "Normal";
+      let imcClass = "";
+      
+      if (imc < 18.5) {
+        degree = "Abaixo do peso";
+        imcClass = "danger";
+      } else if (imc < 25) {
+        degree = "Peso normal";
+        imcClass = "success";
+      } else if (imc < 30) {
+        degree = "Sobrepeso";
+        imcClass = "warning";
+      } else if (imc < 35) {
+        degree = "Obesidade grau I";
+        imcClass = "danger";
+      } else if (imc < 40) {
+        degree = "Obesidade grau II";
+        imcClass = "danger";
+      } else {
+        degree = "Obesidade grau III";
+        imcClass = "danger";
+      }
+
+      // Frequência cardíaca
+      const maxHeartRate = Math.round(208 - (0.7 * age));
+      const targetHeartRate50 = Math.round(
+        (maxHeartRate - restingHeartRate) * 0.5 + restingHeartRate
+      );
+      const targetHeartRate70 = Math.round(
+        (maxHeartRate - restingHeartRate) * 0.7 + restingHeartRate
+      );
+      const targetHeartRate85 = Math.round(
+        (maxHeartRate - restingHeartRate) * 0.85 + restingHeartRate
+      );
+
+      // Gordura corporal (se informado)
+      let bodyFat = "Não informado";
+      if (skinFoldSum && skinFoldSum > 0) {
+        if (gender === "male") {
+          const bodyDensity = 1.112 - (0.00043499 * skinFoldSum) + (0.00000055 * skinFoldSum * skinFoldSum) - (0.00028826 * age);
+          bodyFat = ((4.95 / bodyDensity) - 4.5) * 100;
+        } else {
+          const bodyDensity = 1.097 - (0.00046971 * skinFoldSum) + (0.00000056 * skinFoldSum * skinFoldSum) - (0.00012828 * age);
+          bodyFat = ((4.95 / bodyDensity) - 4.5) * 100;
+        }
+        bodyFat = bodyFat.toFixed(1) + "%";
+      }
+
+      // Peso ideal, excesso de peso
+      const minHealthyWeight = (18.5 * height * height).toFixed(1);
+      const maxHealthyWeight = (24.9 * height * height).toFixed(1);
+      const expectedWeight = ((18.5 + 24.9) / 2 * height * height).toFixed(1);
+      const surplus = Math.max(0, (weight - maxHealthyWeight)).toFixed(1);
+
+      // Gasto calórico estimado na atividade
+      const metValue = 5;
+      const caloricExpenditure = Math.round(metValue * weight * trainingTime / 60);
+
+      // Hidratação recomendada
+      const baseHydration = (weight * 0.035).toFixed(2);
+      const exerciseHydration = (trainingTime / 60 * 0.5).toFixed(2);
+      const totalHydration = (parseFloat(baseHydration) + parseFloat(exerciseHydration)).toFixed(2);
+
+      // Necessidade calórica basal + nível de atividade
+      let bmr;
+      if (gender === "male") {
+        bmr = 10 * weight + 6.25 * height * 100 - 5 * age + 5;
+      } else {
+        bmr = 10 * weight + 6.25 * height * 100 - 5 * age - 161;
+      }
+      
+      const activityFactor = 1.55;
+      const dailyCalories = Math.round(bmr * activityFactor);
+
+      // Superávit ou déficit calórico
+      let surplusCalories = 0;
+      let goalText = "";
+      
+      if (imc < 18.5) {
+        surplusCalories = Math.round(dailyCalories * 0.15);
+        goalText = "Superávit para ganho de peso:";
+      } else if (imc > 25) {
+        surplusCalories = Math.round(-dailyCalories * 0.15);
+        goalText = "Déficit para perda de peso:";
+      } else {
+        surplusCalories = Math.round(dailyCalories * 0.05);
+        goalText = "Superávit para ganho muscular:";
+      }
+
+      // Tempo estimado para meta
+      let timeToGoal = 0;
+      let timeUnit = "semanas";
+      
+      if (surplus > 0) {
+        const weeklyDeficit = Math.abs(surplusCalories) * 7;
+        if (weeklyDeficit > 0) {
+          timeToGoal = Math.ceil((surplus * 7700) / weeklyDeficit);
+        }
+      } else if (imc < 18.5) {
+        const weeklySurplus = Math.abs(surplusCalories) * 7;
+        const weightToGain = (18.5 * height * height) - weight;
+        if (weeklySurplus > 0 && weightToGain > 0) {
+          timeToGoal = Math.ceil((weightToGain * 7700) / weeklySurplus);
+        }
+      }
+      
+      if (timeToGoal > 12) {
+        timeToGoal = Math.ceil(timeToGoal / 4.33);
+        timeUnit = "meses";
+      }
+
+      // Preencher campos
+      document.getElementById("imc-result").innerHTML = `
+        <strong>IMC:</strong> ${imc} <span class="${imcClass}">(${degree})</span>
+      `;
+      document.getElementById("obesity-degree").innerHTML = `
+        <strong>Classificação:</strong> ${degree}
+      `;
+      document.getElementById("body-fat").innerHTML = `
+        <strong>Gordura Corporal:</strong> ${bodyFat}
+      `;
+      document.getElementById("expected-weight").innerHTML = `
+        <strong>Faixa de Peso Saudável:</strong> ${minHealthyWeight} - ${maxHealthyWeight} kg
+      `;
+      document.getElementById("surplus").innerHTML = `
+        <strong>${surplus > 0 ? 'Excesso de Peso:' : 'Dentro da faixa saudável'}</strong> ${surplus > 0 ? surplus + ' kg' : ''}
+      `;
+
+      document.getElementById("max-heart-rate").innerHTML = `
+        <strong>FC Máxima:</strong> ${maxHeartRate} bpm
+      `;
+      document.getElementById("target-heart-rate-50").innerHTML = `
+        <strong>Zona Alvo (50%):</strong> ${targetHeartRate50} bpm
+      `;
+      document.getElementById("target-heart-rate-70").innerHTML = `
+        <strong>Zona Alvo (70-85%):</strong> ${targetHeartRate70}-${targetHeartRate85} bpm
+      `;
+      document.getElementById("caloric-expenditure").innerHTML = `
+        <strong>Gasto Calórico (treino):</strong> ${caloricExpenditure} kcal
+      `;
+      document.getElementById("hydration").innerHTML = `
+        <strong>Hidratação Recomendada:</strong> ${totalHydration} L/dia
+      `;
+
+      document.getElementById("daily-calories").innerHTML = `
+        <strong>Necessidade Calórica Diária:</strong> ${dailyCalories} kcal
+      `;
+      document.getElementById("surplus-calories").innerHTML = `
+        <strong>${goalText}</strong> ${Math.abs(surplusCalories)} kcal/dia
+      `;
+      document.getElementById("time-to-goal").innerHTML = `
+        <strong>Tempo Estimado para Meta:</strong> ${timeToGoal > 0 ? timeToGoal + ' ' + timeUnit : 'Meta alcançada'}
+      `;
+    }
+  </script>
+</body>
+</html>
